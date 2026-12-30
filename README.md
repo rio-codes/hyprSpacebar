@@ -4,7 +4,9 @@ HyprSpacebar is a Hyprland bar written with AGS 3.1 and GTK 3. It reads a HyprPa
 
 It is a small bar, not a port of HyprPanel. HyprPanel's settings app, theme editor, and most of its menus are not here. Colors and the cava width are in this source tree. Everything else listed below comes from your config file.
 
-<img width="2559" height="61" alt="image" src="https://github.com/user-attachments/assets/e65e4d0f-005b-49f5-ba3e-4bdf9f958812" />
+<img width="1500" height="334" alt="image" src="https://github.com/user-attachments/assets/75419dca-4a78-4213-ab13-20fe16032f13" /> <img width="872" height="303" alt="image" src="https://github.com/user-attachments/assets/7dcc8b9e-e538-4410-9f44-ede5f3b87067" />
+
+
 
 ## Requirements
 

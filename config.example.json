@@ -6,7 +6,7 @@
       "right": ["media", "volume", "bluetooth", "systray", "notifications", "power"]
     }
   },
-  "bar.launcher.icon": "󰣇",
+  "bar.launcher.icon": "\udb84\udfaf",
   "bar.workspaces.workspaces": 5,
   "bar.workspaces.applicationIconMap": {},
   "bar.windowtitle.custom_title": true,
@@ -17,7 +17,7 @@
   "bar.customModules.worldclock.tz": [],
   "bar.customModules.worldclock.format": "%a, %m-%d %I:%M %p %Z",
   "bar.customModules.worldclock.formatDiffDate": "%a, %m-%d %I:%M %p %Z",
-  "bar.customModules.worldclock.divider": " 󰏩  ",
+  "bar.customModules.worldclock.divider": " \udb84\udfaf  ",
   "bar.customModules.kbLayout.leftClick": "",
   "bar.media.truncation_size": 50,
   "menus.media.preferredPlayer": "",

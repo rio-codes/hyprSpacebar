@@ -1,0 +1,19 @@
+#!/bin/sh
+# Start or quit HyprSpacebar. The script lives next to app.tsx, so a symlink
+# on PATH still finds the project after the repo is cloned anywhere.
+set -eu
+here=$(dirname -- "$(readlink -f -- "$0")")
+instance=hyprspacebar
+
+case "${1:-start}" in
+    start)
+        exec ags run --gtk 3 "$here/app.tsx"
+        ;;
+    quit | stop)
+        exec ags quit -i "$instance"
+        ;;
+    *)
+        echo "Usage: hyprspacebar [start|quit]" >&2
+        exit 1
+        ;;
+esac

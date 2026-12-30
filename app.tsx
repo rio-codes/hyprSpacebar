@@ -18,17 +18,26 @@ import { createPower, type PowerCommands } from "./power"
 import { SysTray } from "./systray"
 import { type SystraySettings } from "./tray"
 
-const CONFIG_FILE = `${GLib.get_user_config_dir()}/hyprpanel/config.json`
+const CONFIG_FILE = `${GLib.get_user_config_dir()}/hyprspacebar/config.json`
 
-const ZONES = ["America/Los_Angeles", "Australia/Brisbane"]
-const FORMAT = "%a, %m-%d %I:%M %p %Z"
-const FORMAT_DIFF_DATE = "%a, %m-%d %I:%M %p %Z"
-const DIVIDER = " 󰏩  "
+const CLOCK_FORMAT = "%a, %m-%d %I:%M %p %Z"
+const CLOCK_DIVIDER = " 󰏩  "
 
 type Section = "left" | "middle" | "right"
 type BarLayout = Record<Section, string[]>
 
-const EMPTY_LAYOUT: BarLayout = { left: [], middle: [], right: [] }
+const DEFAULT_LAYOUT: BarLayout = {
+    left: ["dashboard", "workspaces", "windowtitle"],
+    middle: ["worldclock"],
+    right: ["media", "volume", "systray", "notifications", "power"],
+}
+
+type WorldClockSettings = {
+    zones: string[]
+    format: string
+    formatDiffDate: string
+    divider: string
+}
 
 type Settings = {
     layouts: Record<string, Partial<BarLayout>>
@@ -39,6 +48,7 @@ type Settings = {
     mediaTruncation: number
     preferredPlayer: string
     weather: WeatherSettings
+    worldClock: WorldClockSettings
     kbCommand: string
     power: PowerCommands
     systray: SystraySettings
@@ -67,8 +77,24 @@ function readFlag(config: Record<string, unknown>, key: string, fallback: boolea
     return typeof value === "boolean" ? value : fallback
 }
 
+function readConfig(): Record<string, unknown> {
+    try {
+        return JSON.parse(readFile(CONFIG_FILE)) as Record<string, unknown>
+    } catch (error) {
+        console.error(`hyprspacebar: using defaults (${CONFIG_FILE} was not read: ${error})`)
+        return {}
+    }
+}
+
+function readZones(value: unknown): string[] {
+    if (!Array.isArray(value)) {
+        return []
+    }
+    return value.filter((zone): zone is string => typeof zone === "string" && zone.length > 0)
+}
+
 function readSettings(): Settings {
-    const config = JSON.parse(readFile(CONFIG_FILE)) as Record<string, unknown>
+    const config = readConfig()
     const layouts = (config["bar.layouts"] ?? {}) as Record<string, Partial<BarLayout>>
     const count = config["bar.workspaces.workspaces"]
     const rawIcons = config["bar.workspaces.applicationIconMap"]
@@ -110,6 +136,12 @@ function readSettings(): Settings {
             location: textSetting(config, "menus.clock.weather.location", ""),
             key: textSetting(config, "menus.clock.weather.key", ""),
             unit: textSetting(config, "menus.clock.weather.unit", "imperial"),
+        },
+        worldClock: {
+            zones: readZones(config["bar.customModules.worldclock.tz"]),
+            format: textSetting(config, "bar.customModules.worldclock.format", CLOCK_FORMAT),
+            formatDiffDate: textSetting(config, "bar.customModules.worldclock.formatDiffDate", CLOCK_FORMAT),
+            divider: textSetting(config, "bar.customModules.worldclock.divider", CLOCK_DIVIDER),
         },
         kbCommand: textSetting(config, "bar.customModules.kbLayout.leftClick", ""),
         power: {
@@ -216,7 +248,7 @@ function readDashboard(config: Record<string, unknown>): DashboardSettings {
 function layoutFor(id: number, connector: string, layouts: Record<string, Partial<BarLayout>>): BarLayout {
     const found = layouts[connector] ?? layouts[String(id)] ?? layouts["*"]
     if (found === undefined) {
-        return EMPTY_LAYOUT
+        return DEFAULT_LAYOUT
     }
     return {
         left: found.left ?? [],
@@ -225,18 +257,20 @@ function layoutFor(id: number, connector: string, layouts: Record<string, Partia
     }
 }
 
-function WorldClock() {
+function WorldClock(settings: WorldClockSettings) {
     const text = createPoll("", 1000, () => {
         const local = GLib.DateTime.new_now_local()
-        return ZONES.map((zoneId) => {
-            const zoned = local.to_timezone(GLib.TimeZone.new(zoneId))
+        // An empty zone list means the viewer's own timezone.
+        const zones = settings.zones.length > 0 ? settings.zones : [""]
+        return zones.map((zoneId) => {
+            const zoned = zoneId.length === 0 ? local : local.to_timezone(GLib.TimeZone.new(zoneId))
             if (zoned === null) {
                 return "Invalid TimeZone"
             }
             const sameDay = zoned.get_day_of_year() === local.get_day_of_year()
-            const format = sameDay ? FORMAT : FORMAT_DIFF_DATE
+            const format = sameDay ? settings.format : settings.formatDiffDate
             return zoned.format(format) ?? "Invalid TimeZone"
-        }).join(DIVIDER)
+        }).join(settings.divider)
     })
 
     return <label class="worldclock" label={text} />
@@ -252,7 +286,7 @@ function modulesFor(
     return {
         dashboard: () => dashboardButton,
         cava: Cava,
-        worldclock: WorldClock,
+        worldclock: () => WorldClock(settings.worldClock),
         workspaces: () => Workspaces(settings.workspaceCount, settings.workspaceIcons),
         windowtitle: () => WindowTitle(settings.windowTitle),
         media: () => Media(settings.mediaTruncation, settings.preferredPlayer),
@@ -334,7 +368,7 @@ function monitors(): Array<{ gdk: Gdk.Monitor; id: number; name: string }> {
 }
 
 app.start({
-    instanceName: "hyprpanel-learn",
+    instanceName: "hyprspacebar",
     css: `
         window.bar {
             background-color: transparent;

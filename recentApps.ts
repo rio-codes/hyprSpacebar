@@ -6,7 +6,7 @@ import Gio from "gi://Gio"
 import GLib from "gi://GLib?version=2.0"
 
 const hyprland = AstalHyprland.get_default()
-const RECENT_FILE = `${GLib.get_user_cache_dir()}/hyprpanel-learn/recent-apps.json`
+const RECENT_FILE = `${GLib.get_user_cache_dir()}/hyprspacebar/recent-apps.json`
 
 type DesktopEntry = {
     id: string

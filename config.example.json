@@ -1,0 +1,30 @@
+{
+  "bar.layouts": {
+    "*": {
+      "left": ["dashboard", "workspaces", "windowtitle"],
+      "middle": ["worldclock"],
+      "right": ["media", "volume", "bluetooth", "systray", "notifications", "power"]
+    }
+  },
+  "bar.launcher.icon": "󰣇",
+  "bar.workspaces.workspaces": 5,
+  "bar.workspaces.applicationIconMap": {},
+  "bar.windowtitle.custom_title": true,
+  "bar.windowtitle.truncation_size": 50,
+  "bar.windowtitle.title_map": [
+    ["firefox", "󰈹", "Firefox"]
+  ],
+  "bar.customModules.worldclock.tz": [],
+  "bar.customModules.worldclock.format": "%a, %m-%d %I:%M %p %Z",
+  "bar.customModules.worldclock.formatDiffDate": "%a, %m-%d %I:%M %p %Z",
+  "bar.customModules.worldclock.divider": " 󰏩  ",
+  "bar.customModules.kbLayout.leftClick": "",
+  "bar.media.truncation_size": 50,
+  "menus.media.preferredPlayer": "",
+  "menus.clock.weather.location": "",
+  "menus.clock.weather.key": "",
+  "menus.clock.weather.unit": "imperial",
+  "menus.dashboard.powermenu.avatar.name": "system",
+  "bar.systray.ignore": [],
+  "bar.systray.customIcons": {}
+}

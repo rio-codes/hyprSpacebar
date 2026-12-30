@@ -2,7 +2,7 @@
 
 HyprSpacebar is a Hyprland bar written with AGS 3.1 and GTK 3. It reads a HyprPanel-style config, places the modules named in `bar.layouts`, and draws them in a dark blue and black theme.
 
-It is a small bar, not a port of HyprPanel. HyprPanel's settings app, theme editor, and most of its menus are not here. Colors, the world clock, and the cava width are in this source tree. The config file supplies the layout and the per-module settings listed below.
+It is a small bar, not a port of HyprPanel. HyprPanel's settings app, theme editor, and most of its menus are not here. Colors and the cava width are in this source tree. Everything else listed below comes from your config file.
 
 ## Requirements
 
@@ -26,41 +26,47 @@ BlueZ needs to be running for the Bluetooth menu. Weather needs a [WeatherAPI](h
 
 ## Run
 
-From this directory:
+Clone the repo, then link the launcher onto `PATH` from inside the clone. The link stores that location, so the clone can sit anywhere:
 
 ```bash
-ags run --gtk 3 app.tsx
+git clone https://github.com/rio-codes/hyprSpacebar.git
+cd hyprSpacebar
+mkdir -p ~/.local/bin
+ln -sf "$PWD/hyprspacebar" ~/.local/bin/hyprspacebar
 ```
 
-Quit:
+`~/.local/bin` needs to be on `PATH`. Start and quit:
 
 ```bash
-ags quit -i hyprpanel-learn
+hyprspacebar
+hyprspacebar quit
 ```
 
-The instance name is `hyprpanel-learn`. A second `ags run` with that name only messages the running process, so quit before starting again.
+`hyprspacebar` with no argument is the same as `hyprspacebar start`. The command stays in the foreground and prints the bar's log. Running it again while that instance is up only messages the running process, so quit before starting a changed copy. From Hyprland, `exec-once = hyprspacebar` keeps it as a session process.
+
+Copy `config.example.json` to `~/.config/hyprspacebar/config.json` and edit it. With no config file, the bar starts from the built-in defaults: dashboard, workspaces, and window title on the left, a local-time world clock in the middle, and media, volume, tray, notifications, and power on the right.
 
 The config is read once at startup. Edit the file, quit, and start the bar again.
 
-The bar is a top layer-shell window, exclusive, on every connected monitor. Monitor 0 is the layout this project was built around.
+The bar is one top layer-shell window per connected monitor.
 
 ## Configuration
 
-The file is `~/.config/hyprpanel/config.json`. Keys are flat strings, the same shape HyprPanel writes:
+The file is `~/.config/hyprspacebar/config.json`. Keys are flat strings:
 
 ```json
 {
   "bar.layouts": {
-    "0": {
-      "left": ["dashboard", "cava", "workspaces", "windowtitle"],
+    "*": {
+      "left": ["dashboard", "workspaces", "windowtitle"],
       "middle": ["worldclock"],
-      "right": ["media", "weather", "volume", "bluetooth", "kbinput", "systray", "notifications", "power"]
+      "right": ["media", "volume", "systray", "notifications", "power"]
     }
   }
 }
 ```
 
-A monitor is matched in this order: connector name (for example `HDMI-A-1`), then the Hyprland monitor id (`"0"`), then `"*"`. An unknown module name is drawn as a label of that name. The name `clock` is one of those. Monitor 1's layout in the sample config uses it, and this bar has no plain clock module.
+Module names you can place are `dashboard`, `cava`, `workspaces`, `windowtitle`, `worldclock`, `media`, `weather`, `volume`, `bluetooth`, `kbinput`, `systray`, `notifications`, and `power`. A monitor is matched in this order: connector name (for example `HDMI-A-1`), then the Hyprland monitor id (`"0"`), then `"*"`. A monitor with no entry uses the built-in default layout. An unknown module name is drawn as a label of that name. There is no separate `clock` module. Use `worldclock`.
 
 `theme.*` keys in the config are not applied. The palette is the stylesheet at the bottom of `app.tsx`.
 
@@ -70,7 +76,7 @@ Anything not listed in the tables below is either hardcoded or ignored.
 
 The left-most button. Click opens a menu with the profile name, the last 10 opened applications, shortcuts, and directories. Escape closes it.
 
-Recent apps are stored in `~/.cache/hyprpanel-learn/recent-apps.json`. A click focuses an open window of that class, or `gtk-launch`es a matching `.desktop` file.
+Recent apps are stored in `~/.cache/hyprspacebar/recent-apps.json`. A click focuses an open window of that class, or `gtk-launch`es a matching `.desktop` file.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -115,11 +121,18 @@ The focused client's friendly name. With `custom_title` true, the label comes fr
 
 ### World clock
 
-Two zones, `America/Los_Angeles` and `Australia/Brisbane`, updated every second. Format is `Wed, 12-31 08:30 PM PST`, joined by `󰏩`. Zones, format, and divider are constants at the top of `app.tsx`. The config's world-clock keys are not read.
+Updated every second. An empty `tz` list shows the local timezone once. Each entry is an IANA name such as `Europe/Berlin`. The label looks like `Wed, 12-31 08:30 PM PST`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `bar.customModules.worldclock.tz` | `[]` | Zone names. Empty means local time |
+| `bar.customModules.worldclock.format` | `%a, %m-%d %I:%M %p %Z` | `GLib.DateTime` format when the zone is on today's date |
+| `bar.customModules.worldclock.formatDiffDate` | same as `format` | Format used when that zone is on another date |
+| `bar.customModules.worldclock.divider` | ` 󰏩  ` | Text between zones |
 
 ### Media
 
-MPRIS. If `menus.media.preferredPlayer` is set, the chip follows the player whose bus name or identity contains that string. The usual value is the bus name `org.mpris.MediaPlayer2.YoutubeMusic` (Pear Desktop). When that player is absent, the chip says `Media` and clicks do nothing. It does not fall through to another player. With the key unset, the first player is used.
+MPRIS. If `menus.media.preferredPlayer` is set, the chip follows the player whose bus name or identity contains that string. Use the bus name, for example `org.mpris.MediaPlayer2.spotify`. When that player is absent, the chip says `Media` and clicks do nothing. It does not fall through to another player. With the key unset, the first player is used.
 
 Click toggles play/pause. The label is `{artist} - {title}`.
 
@@ -152,7 +165,7 @@ The main Hyprland keyboard, or the last keyboard if none is marked main. An Engl
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `bar.customModules.kbLayout.leftClick` | empty | Shell command run on click. Example: `hyprctl switchxkblayout your-keyboard next` |
+| `bar.customModules.kbLayout.leftClick` | empty | Shell command run on click. Find the device with `hyprctl devices`, then set something like `hyprctl switchxkblayout at-translated-set-2-keyboard next` |
 
 ### System tray
 
@@ -188,6 +201,8 @@ Chips are `#161b33`, text is `#d7e6ff` and `#f5f8ff`, the active workspace is `#
 
 | File | What it is |
 | --- | --- |
+| `hyprspacebar` | `start` and `quit` command |
+| `config.example.json` | Config to copy into `~/.config/hyprspacebar/` |
 | `app.tsx` | Startup, config load, layout, world clock, stylesheet |
 | `dashboard.tsx` | Dashboard button and menu |
 | `recentApps.ts` | Last 10 applications |
